@@ -1,0 +1,10 @@
+settings:
+  image: public.ecr.aws/h8o5p8e3/active-full:latest
+  cpu: 4096
+  memory: 8192
+  timeout: 21900
+  example: satori-v2 run satori://web/ai.yml -e HOST https://example.com/ -e MODEL z-ai/glm-5.3-flash -e ORDER 'raptor strix xalgorix' -e ENGINE_TIMEOUT_SECONDS 21600 -e BUDGET_USD 10 -d OPENROUTER=... --issues
+  redacted: [OPENROUTER]
+
+run:
+  - OPENROUTER=${{OPENROUTER}} active-scan
