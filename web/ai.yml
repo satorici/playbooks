@@ -3,8 +3,11 @@ settings:
   cpu: 4096
   memory: 8192
   timeout: 21900
-  example: satori-v2 run satori://web/ai.yml -e HOST https://example.com/ -e MODEL z-ai/glm-5.3-flash -e ORDER 'raptor strix xalgorix' -e ENGINE_TIMEOUT_SECONDS 21600 -e BUDGET_USD 10 -d OPENROUTER=... --issues
+  files: true
+  example: satori-v2 run satori://web/ai.yml -e HOST https://example.com/ -e MODEL z-ai/glm-5.3-flash -e ORDER 'raptor strix xalgorix' -e ENGINE_TIMEOUT_SECONDS 21600 -e BUDGET_USD 10 -d OPENROUTER=... --issues --files
   redacted: [OPENROUTER]
 
 run:
   - OPENROUTER=${{OPENROUTER}} active-scan
+report:
+  - cat output/issues.json >&2 || echo "no issues.json (no engine completed)" >&2
