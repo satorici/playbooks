@@ -10,4 +10,4 @@ settings:
 run:
   - OPENROUTER=${{OPENROUTER}} active-scan
 report:
-  - cat output/issues.json >&2 || echo "no issues.json (no engine completed)" >&2
+  - cat output/issues.json || echo "no issues.json (no engine completed)" >&2
