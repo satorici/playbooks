@@ -11,8 +11,9 @@ settings:
 # On Satori, Satori sets LLM_BASE_URL and LLM_API_KEY itself and nothing else can: its LLM proxy, and
 # a token valid only for this execution, capped by the AI budget per execution in
 # Settings > AI Providers and paid with the OpenRouter account connected there. The model and the
-# provider come from the MODEL and PROVIDER parameters, else from those Settings. Run elsewhere
-# (satori local), LLM_BASE_URL and LLM_API_KEY point JSSpector at any Anthropic-compatible endpoint.
+# provider come from the MODEL and PROVIDER parameters, else from those Settings. Run locally
+# (satori-v2 local), LLM_BASE_URL and LLM_API_KEY point JSSpector at any Anthropic-compatible
+# endpoint: as inputs, or left empty to use the same variables from your environment.
 LLM_BASE_URL:
   - - ""
 LLM_API_KEY:
@@ -34,8 +35,10 @@ ai:
   run:
     - |
       export PATH="$HOME/.jsspector/bin:$HOME/.cargo/bin:$PATH"
-      export LLM_BASE_URL=${{LLM_BASE_URL}}
-      export LLM_API_KEY=${{LLM_API_KEY}}
+      # Empty inputs leave the environment's own: a local run can take the key from it
+      # rather than from a -d parameter, which is stored with the job
+      if [ -n ${{LLM_BASE_URL}} ]; then export LLM_BASE_URL=${{LLM_BASE_URL}}; fi
+      if [ -n ${{LLM_API_KEY}} ]; then export LLM_API_KEY=${{LLM_API_KEY}}; fi
       FIX_MODEL=${{MODEL}}
       VERIFY_LOCAL=""
       if ! docker info >/dev/null 2>&1; then
