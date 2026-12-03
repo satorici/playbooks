@@ -13,15 +13,15 @@ install:
     - command -v lsof >/dev/null 2>&1 && command -v g++ >/dev/null 2>&1 && command -v curl >/dev/null 2>&1 && command -v xz >/dev/null 2>&1 || { export DEBIAN_FRONTEND=noninteractive DEBCONF_NOWARNINGS=yes; apt-get update -qq && apt-get install -y -qq ca-certificates curl xz-utils lsof build-essential python3; }
     - |
       set -eu
-      JSSPECTOR_VERSION=0.1.0
+      JSSPECTOR_VERSION=1.1.0
       case "$(uname -m)" in
         x86_64|amd64)
           JSSPECTOR_TARGET=x86_64-unknown-linux-gnu
-          JSSPECTOR_SHA256=dadd0fac979be8711fdd5063f9ef4e6a0535290eae85822ed60281f2eeea3264
+          JSSPECTOR_SHA256=72b64fc6ee3361d74f08d11311a2c0f83597edd2d3654bdaebd73d120810beff
           ;;
         aarch64|arm64)
           JSSPECTOR_TARGET=aarch64-unknown-linux-gnu
-          JSSPECTOR_SHA256=6ff0718da6dd9a02a2df731fdd9062df7d4d576b68e60df87ff86c260d2321ee
+          JSSPECTOR_SHA256=ae85890da443c7e0c23f041a3523d1986b1aeac78e665109085f431514ac72a8
           ;;
         *)
           echo "unsupported JSSpector architecture: $(uname -m)" >&2
