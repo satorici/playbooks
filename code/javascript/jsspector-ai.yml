@@ -41,6 +41,8 @@ ai:
       if [ -n ${{LLM_BASE_URL}} ]; then export LLM_BASE_URL=${{LLM_BASE_URL}}; fi
       if [ -n ${{LLM_API_KEY}} ]; then export LLM_API_KEY=${{LLM_API_KEY}}; fi
       FIX_MODEL=${{MODEL}}
+      # On Satori this runs in a throwaway container, so JSSpector may run the app right here
+      if [ "${SATORI_CONTAINER:-}" = "True" ]; then export JSS_VERIFY_DISPOSABLE=1; fi
       VERIFY_LOCAL=""
       if ! docker info >/dev/null 2>&1; then
         if [ -f /.dockerenv ] || [ "${JSS_VERIFY_DISPOSABLE:-}" = "1" ]; then

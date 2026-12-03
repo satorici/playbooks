@@ -47,6 +47,8 @@ test:
     - |
       export PATH="$HOME/.jsspector/bin:$HOME/.cargo/bin:$PATH"
       jsspector --version
+      # On Satori this runs in a throwaway container, so JSSpector may run the app right here
+      if [ "${SATORI_CONTAINER:-}" = "True" ]; then export JSS_VERIFY_DISPOSABLE=1; fi
       VERIFY_LOCAL=""
       if ! docker info >/dev/null 2>&1; then
         if [ -f /.dockerenv ] || [ "${JSS_VERIFY_DISPOSABLE:-}" = "1" ]; then
