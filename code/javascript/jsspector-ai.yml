@@ -1,13 +1,21 @@
 settings:
   name: JSSpector AI
   redacted:
-    - OPENROUTER
+    - LLM_API_KEY
 
 # The ordinary JSSpector playbook is deliberately parameter-free so it can be added to a repository
 # with one click. This explicit variant runs that deterministic verification first, then lets a model
 # propose additional fix candidates. JSSpector still accepts a candidate only after reproducing the
 # exploit, applying the change and passing the benign control.
-OPENROUTER:
+#
+# On Satori, Satori sets LLM_BASE_URL and LLM_API_KEY itself and nothing else can: its LLM proxy, and
+# a token valid only for this execution, capped by the AI budget per execution in
+# Settings > AI Providers and paid with the OpenRouter account connected there. The model and the
+# provider come from the MODEL and PROVIDER parameters, else from those Settings. Run elsewhere
+# (satori local), LLM_BASE_URL and LLM_API_KEY point JSSpector at any Anthropic-compatible endpoint.
+LLM_BASE_URL:
+  - - ""
+LLM_API_KEY:
   - - ""
 MODEL:
   - - ""
@@ -17,12 +25,8 @@ import:
 
 ai_install:
   setShell: true
-  setShellQuoteInputs: true
   run:
-    - |
-      test -n ${{OPENROUTER}} || { echo "JSSpector AI requires the OPENROUTER Saved secret" >&2; exit 2; }
-      test -n ${{MODEL}} || { echo "JSSpector AI requires MODEL" >&2; exit 2; }
-      npm install -g @anthropic-ai/claude-code@2.1.330 >/dev/null 2>&1
+    - npm install -g @anthropic-ai/claude-code@2.1.330 >/dev/null 2>&1
 
 ai:
   setShell: true
@@ -30,7 +34,8 @@ ai:
   run:
     - |
       export PATH="$HOME/.jsspector/bin:$HOME/.cargo/bin:$PATH"
-      export OPENROUTER=${{OPENROUTER}}
+      export LLM_BASE_URL=${{LLM_BASE_URL}}
+      export LLM_API_KEY=${{LLM_API_KEY}}
       FIX_MODEL=${{MODEL}}
       VERIFY_LOCAL=""
       if ! docker info >/dev/null 2>&1; then
@@ -42,4 +47,4 @@ ai:
           exit 2
         fi
       fi
-      jsspector scan . --verify=strict $VERIFY_LOCAL --allow-incomplete --fix-model "$FIX_MODEL" --format json
+      jsspector scan . --verify=strict $VERIFY_LOCAL --allow-incomplete ${FIX_MODEL:+--fix-model "$FIX_MODEL"} --format json
