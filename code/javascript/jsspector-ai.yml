@@ -1,5 +1,6 @@
 settings:
   name: JSSpector AI
+  description: "Security analyzer for JavaScript and TypeScript. It combines static and dynamic verification to demonstrate vulnerabilities & fixes."
   redacted:
     - LLM_API_KEY
 
