@@ -2,8 +2,8 @@ settings:
   image: node:24-bookworm
   name: JSSpector
   description: "Security analyzer for JavaScript and TypeScript. It combines static and dynamic verification to demonstrate vulnerabilities & fixes."
-  cpu: 16384
-  memory: 32768
+  cpu: 8192
+  memory: 16384
   timeout: 3600
 
 install:
