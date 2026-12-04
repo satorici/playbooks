@@ -13,15 +13,12 @@ install:
     - command -v lsof >/dev/null 2>&1 && command -v g++ >/dev/null 2>&1 && command -v curl >/dev/null 2>&1 && command -v xz >/dev/null 2>&1 || { export DEBIAN_FRONTEND=noninteractive DEBCONF_NOWARNINGS=yes; apt-get update -qq && apt-get install -y -qq ca-certificates curl xz-utils lsof build-essential python3; }
     - |
       set -eu
-      JSSPECTOR_VERSION=1.1.0
       case "$(uname -m)" in
         x86_64|amd64)
           JSSPECTOR_TARGET=x86_64-unknown-linux-gnu
-          JSSPECTOR_SHA256=72b64fc6ee3361d74f08d11311a2c0f83597edd2d3654bdaebd73d120810beff
           ;;
         aarch64|arm64)
           JSSPECTOR_TARGET=aarch64-unknown-linux-gnu
-          JSSPECTOR_SHA256=ae85890da443c7e0c23f041a3523d1986b1aeac78e665109085f431514ac72a8
           ;;
         *)
           echo "unsupported JSSpector architecture: $(uname -m)" >&2
@@ -30,10 +27,15 @@ install:
       esac
       JSSPECTOR_ARCHIVE="jsspector-${JSSPECTOR_TARGET}.tar.xz"
       JSSPECTOR_TMP="$(mktemp -d)"
+      trap 'rm -rf "$JSSPECTOR_TMP"' EXIT
+      JSSPECTOR_LATEST="https://github.com/satoridev01/JSSpector/releases/latest/download"
       curl --proto '=https' --tlsv1.2 -fsSL \
-        "https://github.com/satoridev01/JSSpector/releases/download/v${JSSPECTOR_VERSION}/${JSSPECTOR_ARCHIVE}" \
+        "${JSSPECTOR_LATEST}/${JSSPECTOR_ARCHIVE}" \
         -o "${JSSPECTOR_TMP}/${JSSPECTOR_ARCHIVE}"
-      printf '%s  %s\n' "$JSSPECTOR_SHA256" "${JSSPECTOR_TMP}/${JSSPECTOR_ARCHIVE}" | sha256sum -c -
+      curl --proto '=https' --tlsv1.2 -fsSL \
+        "${JSSPECTOR_LATEST}/${JSSPECTOR_ARCHIVE}.sha256" \
+        -o "${JSSPECTOR_TMP}/${JSSPECTOR_ARCHIVE}.sha256"
+      (cd "$JSSPECTOR_TMP" && sed -n '1p' "${JSSPECTOR_ARCHIVE}.sha256" | sha256sum -c -)
       tar -xJf "${JSSPECTOR_TMP}/${JSSPECTOR_ARCHIVE}" -C "$JSSPECTOR_TMP"
       mkdir -p "$HOME/.jsspector/bin"
       install -m 0755 \
@@ -46,6 +48,9 @@ test:
   run:
     - |
       export PATH="$HOME/.jsspector/bin:$HOME/.cargo/bin:$PATH"
+      # Structured timing events stay on stderr, leaving the JSON report clean while making
+      # build/start, exploitation and fixing costs observable in execution output.
+      export JSS_VERIFY_PROGRESS=1
       jsspector --version
       # On Satori this runs in a throwaway container, so JSSpector may run the app right here
       if [ "${SATORI_CONTAINER:-}" = "True" ]; then export JSS_VERIFY_DISPOSABLE=1; fi
