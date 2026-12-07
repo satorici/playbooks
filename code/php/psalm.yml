@@ -30,13 +30,13 @@ install:
       chmod 0755 "$COMPOSER_PATH"
     - |
       set -eu
-      PSALM_COMMIT=f8afcacb48130badecbca9a39d73dcb2a8c7bbca
-      PSALM_SHA256=66dd9a7768e64aee4678160cd65b9e3935a87ceb19d2c31923c9cf6d131c905f
+      PSALM_COMMIT=4a732d33ed8cd245c794267d975189794ddc3888
+      PSALM_SHA256=0149ae787f8a798adf8d6c28a79bf85d72ca59b8a58f68ca803e4c6a89446852
       PSALM_ROOT="$HOME/.psalm-online/$PSALM_COMMIT"
       PSALM_ARCHIVE="$(mktemp)"
       trap 'rm -f "$PSALM_ARCHIVE"' EXIT
       curl --proto '=https' --tlsv1.2 -fsSL \
-        "https://github.com/satoridev01/psalm/archive/${PSALM_COMMIT}.tar.gz" \
+        "https://github.com/fearcito/psalm/archive/${PSALM_COMMIT}.tar.gz" \
         -o "$PSALM_ARCHIVE"
       printf '%s  %s\n' "$PSALM_SHA256" "$PSALM_ARCHIVE" | sha256sum -c -
       mkdir -p "$PSALM_ROOT"
