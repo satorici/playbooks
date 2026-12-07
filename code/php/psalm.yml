@@ -1,0 +1,78 @@
+settings:
+  image: php:8.4-cli-bookworm
+  name: Psalm
+  description: "Security-focused PHP analysis with Psalm's psalm-online/v1 report. Repository code is not executed."
+  cpu: 8192
+  memory: 16384
+  timeout: 3600
+  files: false
+
+install:
+  setShell: true
+  setShellQuoteInputs: true
+  run:
+    - |
+      set -eu
+      export DEBIAN_FRONTEND=noninteractive DEBCONF_NOWARNINGS=yes
+      apt-get update -qq
+      apt-get install -y -qq ca-certificates curl git unzip libonig-dev libxml2-dev libzip-dev
+      docker-php-ext-install -j"$(nproc)" dom mbstring simplexml xml xmlwriter zip
+    - |
+      set -eu
+      COMPOSER_VERSION=2.11.3
+      COMPOSER_SHA256=04f8b003da4e3a2459056591fbfebd02b4dc3e5adeb158616b90cf55a65113ec
+      COMPOSER_PATH="$HOME/.local/bin/composer"
+      mkdir -p "$(dirname "$COMPOSER_PATH")"
+      curl --proto '=https' --tlsv1.2 -fsSL \
+        "https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar" \
+        -o "$COMPOSER_PATH"
+      printf '%s  %s\n' "$COMPOSER_SHA256" "$COMPOSER_PATH" | sha256sum -c -
+      chmod 0755 "$COMPOSER_PATH"
+    - |
+      set -eu
+      PSALM_COMMIT=d6769f5bf8542a2df43a044b5fc73bcc81b7707b
+      PSALM_SHA256=c9a0b357c3bed73a0c9d953bf41945b24ec3fe95d8924477bf932abbcb7cdb04
+      PSALM_ROOT="$HOME/.psalm-online/$PSALM_COMMIT"
+      PSALM_ARCHIVE="$(mktemp)"
+      trap 'rm -f "$PSALM_ARCHIVE"' EXIT
+      curl --proto '=https' --tlsv1.2 -fsSL \
+        "https://github.com/satoridev01/psalm/archive/${PSALM_COMMIT}.tar.gz" \
+        -o "$PSALM_ARCHIVE"
+      printf '%s  %s\n' "$PSALM_SHA256" "$PSALM_ARCHIVE" | sha256sum -c -
+      mkdir -p "$PSALM_ROOT"
+      tar -xzf "$PSALM_ARCHIVE" --strip-components=1 -C "$PSALM_ROOT"
+      COMPOSER_ROOT_VERSION=dev-master "$HOME/.local/bin/composer" install \
+        --working-dir="$PSALM_ROOT" \
+        --no-dev \
+        --no-interaction \
+        --no-progress \
+        --prefer-dist
+      mkdir -p "$HOME/.psalm-online/bin"
+      printf '#!/bin/sh\nexec php %s/psalm "$@"\n' "$PSALM_ROOT" > "$HOME/.psalm-online/bin/psalm"
+      chmod 0755 "$HOME/.psalm-online/bin/psalm"
+
+test:
+  setShell: true
+  setShellQuoteInputs: true
+  assertReturnCode: 0
+  run:
+    - |
+      set -eu
+      export PATH="$HOME/.psalm-online/bin:$PATH"
+      PSALM_RUN="$(mktemp -d)"
+      PSALM_REPORT="$PSALM_RUN/report.json"
+      trap 'rm -rf "$PSALM_RUN"' EXIT
+      psalm online --repo=. --static-only --no-progress --out="$PSALM_RUN/artifacts" > "$PSALM_REPORT"
+      php -r '
+        $report = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
+        if (($report["schema"] ?? null) !== "psalm-online/v1") {
+            throw new RuntimeException("Psalm returned an unexpected report schema");
+        }
+        if (($report["status"] ?? null) !== "completed") {
+            throw new RuntimeException("Psalm did not complete: " . (string) ($report["status"] ?? "missing"));
+        }
+        if (($report["repository_errors"] ?? null) !== []) {
+            throw new RuntimeException("Psalm completed with repository errors");
+        }
+      ' "$PSALM_REPORT"
+      cat "$PSALM_REPORT"

@@ -33,6 +33,7 @@ Playbooks for static application security testing (SAST), linting, software comp
 | [java/](java/) | Java |
 | [javascript/](javascript/) | JavaScript |
 | [mobile/](mobile/) | Mobile (Android / iOS) |
+| [php/](php/) | PHP |
 | [python/](python/) | Python |
 | [ruby/](ruby/) | Ruby |
 | [rust/](rust/) | Rust |
