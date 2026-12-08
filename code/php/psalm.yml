@@ -30,8 +30,8 @@ install:
       chmod 0755 "$COMPOSER_PATH"
     - |
       set -eu
-      PSALM_COMMIT=4a732d33ed8cd245c794267d975189794ddc3888
-      PSALM_SHA256=0149ae787f8a798adf8d6c28a79bf85d72ca59b8a58f68ca803e4c6a89446852
+      PSALM_COMMIT=d9a44a8b285e4b8d57b7de9f8fc8456d8d4223e8
+      PSALM_SHA256=f61b4b7e96bb7ba29d8f9dcbb40f417925e4bf5ad0e889ee0f63b48ca9a335d0
       PSALM_ROOT="$HOME/.psalm-online/$PSALM_COMMIT"
       PSALM_ARCHIVE="$(mktemp)"
       trap 'rm -f "$PSALM_ARCHIVE"' EXIT
