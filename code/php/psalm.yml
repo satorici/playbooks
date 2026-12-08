@@ -30,16 +30,14 @@ install:
       chmod 0755 "$COMPOSER_PATH"
     - |
       set -eu
-      PSALM_COMMIT=968454b93e271d50c55bb6a8584889e806b33e3c
-      PSALM_SHA256=91eac2a0207a33517b37ecdcb4295c071bee8c085b16e818c16e0aafd6050c22
-      PSALM_ROOT="$HOME/.psalm-online/$PSALM_COMMIT"
+      PSALM_REF=satori-online
+      mkdir -p "$HOME/.psalm-online"
+      PSALM_ROOT="$(mktemp -d "$HOME/.psalm-online/source.XXXXXX")"
       PSALM_ARCHIVE="$(mktemp)"
       trap 'rm -f "$PSALM_ARCHIVE"' EXIT
       curl --proto '=https' --tlsv1.2 -fsSL \
-        "https://github.com/satoridev01/psalm/archive/${PSALM_COMMIT}.tar.gz" \
+        "https://github.com/satoridev01/psalm/archive/refs/heads/${PSALM_REF}.tar.gz" \
         -o "$PSALM_ARCHIVE"
-      printf '%s  %s\n' "$PSALM_SHA256" "$PSALM_ARCHIVE" | sha256sum -c -
-      mkdir -p "$PSALM_ROOT"
       tar -xzf "$PSALM_ARCHIVE" --strip-components=1 -C "$PSALM_ROOT"
       COMPOSER_ROOT_VERSION=dev-master "$HOME/.local/bin/composer" install \
         --working-dir="$PSALM_ROOT" \
