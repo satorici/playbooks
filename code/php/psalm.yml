@@ -36,7 +36,7 @@ install:
       PSALM_ARCHIVE="$(mktemp)"
       trap 'rm -f "$PSALM_ARCHIVE"' EXIT
       curl --proto '=https' --tlsv1.2 -fsSL \
-        "https://github.com/fearcito/psalm/archive/${PSALM_COMMIT}.tar.gz" \
+        "https://github.com/satoridev01/psalm/archive/${PSALM_COMMIT}.tar.gz" \
         -o "$PSALM_ARCHIVE"
       printf '%s  %s\n' "$PSALM_SHA256" "$PSALM_ARCHIVE" | sha256sum -c -
       mkdir -p "$PSALM_ROOT"
