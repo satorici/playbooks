@@ -1,0 +1,69 @@
+settings:
+  # python + curl + tar + git: the standalone binary needs no Python itself, but exploit verification
+  # and the fix proof run the scanned repository's own code and tests (local runtime), curl+tar fetch
+  # the release, and git lets repository tooling (e.g. revision-aware test runners) work. The full
+  # (non-slim) Debian image ships all of them; the install step tops up missing ones.
+  image: python:3.12-bookworm
+  name: PySpector
+  description: "Security analyzer for Python. It combines static analysis with sandboxed exploit verification and deterministic, proof-checked fixes."
+  cpu: 8192
+  memory: 16384
+  timeout: 3600
+
+install:
+  setShell: true
+  setShellQuoteInputs: true
+  run:
+    - command -v curl >/dev/null 2>&1 && command -v tar >/dev/null 2>&1 && command -v git >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1 || { export DEBIAN_FRONTEND=noninteractive DEBCONF_NOWARNINGS=yes; apt-get update -qq && apt-get install -y -qq ca-certificates curl tar git python3; }
+    - |
+      set -eu
+      case "$(uname -m)" in
+        x86_64|amd64)
+          PYSPECTOR_TARGET=x86_64-unknown-linux-gnu
+          ;;
+        *)
+          echo "unsupported PySpector architecture: $(uname -m) (only x86_64 is published)" >&2
+          exit 2
+          ;;
+      esac
+      PYSPECTOR_ARCHIVE="pyspector-${PYSPECTOR_TARGET}.tar.gz"
+      PYSPECTOR_TMP="$(mktemp -d)"
+      trap 'rm -rf "$PYSPECTOR_TMP"' EXIT
+      PYSPECTOR_LATEST="https://github.com/satoridev01/PySpector/releases/latest/download"
+      curl --proto '=https' --tlsv1.2 -fsSL \
+        "${PYSPECTOR_LATEST}/${PYSPECTOR_ARCHIVE}" \
+        -o "${PYSPECTOR_TMP}/${PYSPECTOR_ARCHIVE}"
+      curl --proto '=https' --tlsv1.2 -fsSL \
+        "${PYSPECTOR_LATEST}/${PYSPECTOR_ARCHIVE}.sha256" \
+        -o "${PYSPECTOR_TMP}/${PYSPECTOR_ARCHIVE}.sha256"
+      (cd "$PYSPECTOR_TMP" && sed -n '1p' "${PYSPECTOR_ARCHIVE}.sha256" | sha256sum -c -)
+      tar -xzf "${PYSPECTOR_TMP}/${PYSPECTOR_ARCHIVE}" -C "$PYSPECTOR_TMP"
+      mkdir -p "$HOME/.pyspector/bin"
+      install -m 0755 \
+        "$(find "$PYSPECTOR_TMP" -mindepth 2 -maxdepth 2 -type f -name pyspector | head -n 1)" \
+        "$HOME/.pyspector/bin/pyspector"
+
+test:
+  setShell: true
+  assertReturnCode: 0
+  run:
+    - |
+      export PATH="$HOME/.pyspector/bin:$PATH"
+      # Structured timing events stay on stderr, leaving the JSON report clean while making
+      # build/start, exploitation and fixing costs observable in execution output.
+      export PYSPECTOR_VERIFY_PROGRESS=1
+      pyspector --version
+      # Choose where untrusted repository code may run: Docker when available; the Satori job
+      # container is itself disposable, so running locally there is safe; anywhere else refuse.
+      PYSPECTOR_RUNTIME=""
+      if docker info >/dev/null 2>&1; then
+        PYSPECTOR_RUNTIME=docker
+      elif [ -f /.dockerenv ] || [ "${SATORI_CONTAINER:-}" = "True" ]; then
+        export PYSPECTOR_DISPOSABLE=1
+        PYSPECTOR_RUNTIME=local
+      else
+        echo "PySpector refuses to run untrusted repository code on the host; start Docker" >&2
+        exit 2
+      fi
+      # Reads the stable corpus bundled in the binary; Satori jobs never write to it.
+      pyspector scan . -f json --verify strict --fix --allow-incomplete --runtime "$PYSPECTOR_RUNTIME"

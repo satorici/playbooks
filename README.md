@@ -301,6 +301,7 @@ playbooks/
 | `satori://code/python/pysource-codegen.yml` — **pysource-codegen: Generate random Python code** | Generate random python code to test linter/formatter/and other tools. pysource-codegen is able to generate random python code which can be compiled |
 | `satori://code/php/psalm.yml` — **Psalm** | Security-focused PHP analysis with Psalm's `psalm-online/v1` report. Repository code is not executed. |
 | `satori://code/python/pyspector.yml` — **PySpector** | PySpector is a static analysis security testing (SAST) Framework engineered for modern Python development workflows. It leverages a powerful Rust core to deliver high-spe |
+| `satori://code/python/pyspector_v3.yml` — **PySpector** | Security analyzer for Python. It combines static analysis with sandboxed exploit verification and deterministic, proof-checked fixes. |
 | `satori://code/python/test/pytest.yml` — **pytest - enhanced unit test for Python** | Runs pytest to discover and execute unit tests in Python projects with automatic dependency installation. |
 | `satori://code/python/lint/pytype.yml` — **Pytype: Static Type Checker** | Pytype is a static type checker for Python that can catch type errors in your code before you run it. |
 | `satori://code/python/lint/radon.yml` — **Radon: Code Metrics for Python** | Radon provides various code metrics for Python, including cyclomatic complexity, raw metrics, and maintainability index. |

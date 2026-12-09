@@ -11,6 +11,7 @@ Security analysis, dependency auditing, linting, type checking, and testing play
 | [bloky.yml](bloky.yml) | Bloky | Detects blocking operations in Python async code that could cause performance issues |
 | [pysource-codegen.yml](pysource-codegen.yml) | pysource-codegen | Generates random compilable Python code to test linters, formatters, and other tools |
 | [pyspector.yml](pyspector.yml) | PySpector | SAST framework for Python with a Rust core for high-speed vulnerability scanning |
+| [pyspector_v3.yml](pyspector_v3.yml) | PySpector v3 | Combines static analysis with sandboxed exploit verification and proof-checked fixes |
 | [safety.yml](safety.yml) | Safety | Detects known vulnerabilities in Python dependencies by scanning requirements files |
 
 ### Linters
