@@ -42,9 +42,6 @@ install:
       install -m 0755 \
         "$(find "$PYSPECTOR_TMP" -mindepth 2 -maxdepth 2 -type f -name pyspector | head -n 1)" \
         "$HOME/.pyspector/bin/pyspector"
-      # Satori reads the report with its verification-aware parser when the command carries this name and --json
-      # (as PySpector's online sync does), so the exploit, its proof and the proven fix reach the issues
-      ln -sf "$HOME/.pyspector/bin/pyspector" "$HOME/.pyspector/bin/pyspector-jsspector-compat"
 
 test:
   setShell: true
@@ -69,4 +66,4 @@ test:
         exit 2
       fi
       # Reads the stable corpus bundled in the binary; Satori jobs never write to it.
-      pyspector-jsspector-compat scan . --json --verify strict --fix --allow-incomplete --runtime "$PYSPECTOR_RUNTIME"
+      pyspector scan . -f json --verify strict --fix --allow-incomplete --runtime "$PYSPECTOR_RUNTIME"
