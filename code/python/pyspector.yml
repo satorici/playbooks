@@ -6,7 +6,7 @@ settings:
   image: python:3.12-bookworm
   name: PySpector
   description: "Security analyzer for Python. It combines static analysis with sandboxed exploit verification and deterministic, proof-checked fixes."
-  video: https://youtu.be/FOX1lDDR_ro
+  video: https://youtu.be/lF5hEvF4w_I
   cpu: 8192
   memory: 16384
   timeout: 3600
