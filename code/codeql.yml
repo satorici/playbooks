@@ -1,24 +1,58 @@
 settings:
-  name: CodeQL Javascript Python Ruby
-  description: "CodeQL is a semantic code analysis engine that finds security vulnerabilities in JavaScript, Python, and Ruby codebases using database queries."
-  image: python
+  name: CodeQL
+  description: "CodeQL's security queries for Rust, Go, Java, JavaScript/TypeScript, Python, Ruby and C#, with each finding verified by exploiting it in a sandbox (deterministic oracles: canary files, computed values, marker hits, query differentials) and a fix proven against the same exploit."
+  image: rust:1-bookworm
   author:
     - https://github.com/github
+    - https://github.com/satoridev01/codeql
+  gallery:
+    - https://opengraph.githubassets.com/1/satoridev01/codeql
   example: satori run ./ --playbook satori://code/codeql.yml --report --output
+  cpu: 16384
+  memory: 32768
+  timeout: 7200
 
-codeql:
-  install:
-    - apt-get update >>/dev/null; apt-get install -qy wget unzip git >>/dev/null
-    - wget -q -O /tmp/codeql-linux64.zip https://github.com/github/codeql-cli-binaries/releases/download/v2.15.5/codeql-linux64.zip
-    - unzip -q -d /tmp /tmp/codeql-linux64.zip
-    - rm /tmp/codeql-linux64.zip
-    - git clone --depth 1 -q https://github.com/github/codeql.git /tmp/codeql-repo
+install:
+  setShell: true
+  setShellQuoteInputs: true
+  run:
+    - command -v git >/dev/null 2>&1 && command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1 || { export DEBIAN_FRONTEND=noninteractive DEBCONF_NOWARNINGS=yes; apt-get update -qq && apt-get install -y -qq ca-certificates curl git python3 build-essential pkg-config; }
+    - |
+      set -eu
+      # The CodeQL spector adapter (codeql-spector), built from the satori branch of the fork at a
+      # pinned commit: the build needs rust/spector and one file of rust/extractor.
+      CODEQL_SPECTOR_REF=896ecca6fb4ecb212c8ec7183a31723c63f41253
+      SRC="$(mktemp -d)/codeql"
+      git clone -q --filter=blob:none --no-checkout --sparse https://github.com/satoridev01/codeql "$SRC"
+      git -C "$SRC" sparse-checkout set rust/spector rust/extractor/src
+      git -C "$SRC" checkout -q "$CODEQL_SPECTOR_REF"
+      cargo build -q --release --locked --manifest-path "$SRC/rust/spector/Cargo.toml"
+      mkdir -p "$HOME/.codeql-spector/bin"
+      install -m 0755 "$SRC/rust/spector/target/release/codeql-spector" "$HOME/.codeql-spector/bin/codeql-spector"
+      # Satori reads the report by its content (it names its tool), whatever the command is called.
+      ln -sf codeql-spector "$HOME/.codeql-spector/bin/codeql"
+      # The pinned CodeQL bundle, its checksum verified by the adapter.
+      "$HOME/.codeql-spector/bin/codeql-spector" install-codeql
 
-  help:
-    - /tmp/codeql/codeql --help
-
-  test:
-    run:
-      - for lang in javascript python ruby; do /tmp/codeql/codeql database create codeql-db-$lang --language=$lang --source-root=.; /tmp/codeql/codeql database finalize codeql-db-$lang 2>/dev/null || true; if [ "$lang" = "javascript" ]; then /tmp/codeql/codeql database analyze codeql-db-$lang javascript-security-and-quality --format=sarif-latest --output=codeql-results-$lang.sarif || true; elif [ "$lang" = "python" ]; then /tmp/codeql/codeql database analyze codeql-db-$lang python-security-and-quality --format=sarif-latest --output=codeql-results-$lang.sarif || true; elif [ "$lang" = "ruby" ]; then /tmp/codeql/codeql database analyze codeql-db-$lang ruby-security-and-quality --format=sarif-latest --output=codeql-results-$lang.sarif || true; fi; done
-      - ls -la
-      - cat codeql-results-*.sarif
+test:
+  setShell: true
+  assertReturnCode: 0
+  run:
+    - |
+      export PATH="$HOME/.codeql-spector/bin:$HOME/.cargo/bin:$PATH"
+      codeql-spector --version
+      # Docker when it answers: the database is built and the program runs in sandbox
+      # containers. Without it, the throwaway Satori container is the sandbox (the adapter runs
+      # repository code directly only on a disposable host).
+      if docker info >/dev/null 2>&1; then
+        RUNTIMES="--scan-runtime docker --runtime docker"
+      elif [ -f /.dockerenv ] || [ "${SATORI_CONTAINER:-}" = "True" ]; then
+        export SPECTOR_DISPOSABLE=1
+        RUNTIMES="--scan-runtime host --local"
+      else
+        echo "codeql-spector refuses to run untrusted repository code on this host; start Docker" >&2
+        exit 2
+      fi
+      # CodeQL runs on a repository under an OSI-approved license; the language is the one of the
+      # nearest manifest. Without a model, fixes come from recorded and recipe changes only.
+      codeql scan . $RUNTIMES --verify=strict --fix --no-fix-llm --allow-incomplete --max-candidates 20 --format json

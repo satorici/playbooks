@@ -1,0 +1,74 @@
+settings:
+  name: CodeQL AI
+  description: "CodeQL's security queries for Rust, Go, Java, JavaScript/TypeScript, Python, Ruby and C#, each finding verified by exploiting it in a sandbox, with a model planning builds, recovering requests and writing fix candidates that are accepted only once the exploit is replayed against them and the legitimate request still works."
+  image: rust:1-bookworm
+  author:
+    - https://github.com/github
+    - https://github.com/satoridev01/codeql
+  gallery:
+    - https://opengraph.githubassets.com/1/satoridev01/codeql
+  example: satori run ./ --playbook satori://code/codeql-ai.yml --report --output
+  cpu: 16384
+  memory: 32768
+  timeout: 7200
+  redacted:
+    - LLM_API_KEY
+
+# The model variant of satori://code/codeql.yml. Where conventions are not enough (a program
+# whose build or start is its own, a route mounted elsewhere, a fix to write) a model suggests,
+# and the deterministic oracles still decide every verdict and every fix.
+#
+# On Satori, once this playbook is one of the API's LLM imports (LLM_IMPORTS of execution-core's
+# dbaction), Satori sets LLM_BASE_URL and LLM_API_KEY itself: its LLM proxy, and a token valid only
+# for this execution, capped by the AI budget per execution in Settings > AI Providers and paid
+# with the OpenRouter account connected there. The model comes from the MODEL parameter, else
+# from those Settings. Run locally (satori-v2 local), LLM_BASE_URL and LLM_API_KEY point the
+# adapter at any Anthropic-compatible endpoint: as inputs, or left empty to use the environment.
+LLM_BASE_URL:
+  - - ""
+LLM_API_KEY:
+  - - ""
+MODEL:
+  - - ""
+
+install:
+  setShell: true
+  setShellQuoteInputs: true
+  run:
+    - command -v git >/dev/null 2>&1 && command -v curl >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 || { export DEBIAN_FRONTEND=noninteractive DEBCONF_NOWARNINGS=yes; apt-get update -qq && apt-get install -y -qq ca-certificates curl git python3 build-essential pkg-config nodejs npm; }
+    - npm install -g @anthropic-ai/claude-code@2.1.330 >/dev/null 2>&1
+    - |
+      set -eu
+      CODEQL_SPECTOR_REF=896ecca6fb4ecb212c8ec7183a31723c63f41253
+      SRC="$(mktemp -d)/codeql"
+      git clone -q --filter=blob:none --no-checkout --sparse https://github.com/satoridev01/codeql "$SRC"
+      git -C "$SRC" sparse-checkout set rust/spector rust/extractor/src
+      git -C "$SRC" checkout -q "$CODEQL_SPECTOR_REF"
+      cargo build -q --release --locked --manifest-path "$SRC/rust/spector/Cargo.toml"
+      mkdir -p "$HOME/.codeql-spector/bin"
+      install -m 0755 "$SRC/rust/spector/target/release/codeql-spector" "$HOME/.codeql-spector/bin/codeql-spector"
+      # Satori reads the report by its content (it names its tool), whatever the command is called.
+      ln -sf codeql-spector "$HOME/.codeql-spector/bin/codeql"
+      "$HOME/.codeql-spector/bin/codeql-spector" install-codeql
+
+ai:
+  setShell: true
+  setShellQuoteInputs: true
+  assertReturnCode: 0
+  run:
+    - |
+      export PATH="$HOME/.codeql-spector/bin:$HOME/.cargo/bin:$PATH"
+      # Empty inputs leave the variables of the environment: a local run can take the key from it
+      if [ -n ${{LLM_BASE_URL}} ]; then export LLM_BASE_URL=${{LLM_BASE_URL}}; fi
+      if [ -n ${{LLM_API_KEY}} ]; then export LLM_API_KEY=${{LLM_API_KEY}}; fi
+      FIX_MODEL=${{MODEL}}
+      if docker info >/dev/null 2>&1; then
+        RUNTIMES="--scan-runtime docker --runtime docker"
+      elif [ -f /.dockerenv ] || [ "${SATORI_CONTAINER:-}" = "True" ]; then
+        export SPECTOR_DISPOSABLE=1
+        RUNTIMES="--scan-runtime host --local"
+      else
+        echo "codeql-spector refuses to run untrusted repository code on this host; start Docker" >&2
+        exit 2
+      fi
+      codeql scan . $RUNTIMES --verify=strict --fix --allow-incomplete --max-candidates 20 ${FIX_MODEL:+--fix-model "$FIX_MODEL"} --format json
