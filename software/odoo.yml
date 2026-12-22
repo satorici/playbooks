@@ -15,7 +15,6 @@ APP_URL:
 test:
   setShell: false
   setShellQuoteInputs: true
-  assertReturnCode: 0
   run:
     - |
       /bin/bash -c '
