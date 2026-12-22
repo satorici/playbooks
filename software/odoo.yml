@@ -1,13 +1,13 @@
 settings:
-  name: "Odoo Apps: prove and fix modules"
-  description: "Run PySpector on prepared Odoo Apps 19.0/20.0 modules on PGX. The local runner manages source and build snapshots, proof, fixes, peer review, and abstract recipe learning."
+  name: "Odoo Apps: prove and fix one module"
+  description: "Download one Odoo Apps 19.0/20.0 ZIP and ask PySpector to build, analyze, exploit, and fix that module on the official Odoo runtime."
   image: python:3.12-bookworm
   cpu: 8192
   memory: 16384
   timeout: 18000
   author:
     - https://github.com/satorici
-  example: PYSPECTOR_ODOO_ARCHIVE_DIR=$HOME/pyspector-online-runs/odoo-marketplace-archives satori-v2 local satori://software/odoo.yml -d APP_URL=https://apps.odoo.com/apps/modules/20.0/example_module --output
+  example: satori local satori://software/odoo.yml -d APP_URL=https://apps.odoo.com/loempia/download/example_module/20.0/example_module.zip --output
 
 APP_URL:
   - - ""
@@ -17,4 +17,26 @@ test:
   setShellQuoteInputs: true
   assertReturnCode: 0
   run:
-    - python3 /home/fear/pyspector-online-runs/odoo-marketplace-tools/runner.py ${{APP_URL}}
+    - |
+      /bin/bash -c '
+      set -euo pipefail
+      if [[ ! "$1" =~ ^https://apps[.]odoo[.]com/loempia/download/([A-Za-z][A-Za-z0-9_]*)/(19[.]0|20[.]0)/([A-Za-z][A-Za-z0-9_]*)[.]zip$ ]] ||
+         [[ "${BASH_REMATCH[1]}" != "${BASH_REMATCH[3]}" ]]; then
+        echo "APP_URL must name one Odoo Apps 19.0/20.0 module ZIP" >&2
+        exit 2
+      fi
+      archive=$(mktemp)
+      cleanup() { rm -f -- "$archive"; }
+      trap cleanup EXIT
+      curl --proto =https --tlsv1.2 --fail --silent --show-error --max-redirs 0 \
+        --max-filesize 104857600 --connect-timeout 15 --max-time 180 --retry 2 \
+        --output "$archive" "$1"
+      env -u ANTHROPIC_API_KEY \
+        PATH=/home/fear/.local/bin:/home/fear/.cargo/bin:/usr/local/bin:/usr/bin:/bin \
+        PYTHONPATH=/home/fear/pyspector-online-runs/odoo-current/src \
+        /home/fear/pyspector-online/.venv/bin/pyspector online \
+        --odoo-app-url "$1" --odoo-archive "$archive" --runtime docker \
+        --parallel-ai 2 --parallel-no-ai 0 --ai-exploit --ai-fix --peer-review \
+        --fix --verify-all-families --include-candidates \
+        --run-minutes 240 --run-drain-minutes 30 --no-tui --json
+      ' bash ${{APP_URL}}
