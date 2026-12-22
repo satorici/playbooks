@@ -11,12 +11,15 @@ settings:
 octoscan:
   install:
     - curl -sL https://api.github.com/repos/synacktiv/octoscan/releases/latest | grep browser_download_url | grep -v '.exe' | grep -v '.sha256' | head -1 | cut -d'"' -f4 | xargs curl -sL -o /usr/local/bin/octoscan && chmod +x /usr/local/bin/octoscan
+    - command -v jq >/dev/null || (apt-get update -qq && apt-get install -qy jq >/dev/null)
 
   help:
     - octoscan --help
 
   medium:
     setSeverity: 2
-    assertStdout: False
+    assertStdoutContains: '"version": "2.1.0"'
+    assertStdoutNotContains: '"ruleId"'
     run:
-      - find ./ -name "*.yml" | grep "github/workflows" | xargs -IX octoscan scan X
+      - |
+        command -v octoscan >/dev/null && find ./ -name "*.yml" | grep "github/workflows" | xargs -IX octoscan scan X --format sarif | jq -s '{version: "2.1.0", runs: [.[].runs[]]}'

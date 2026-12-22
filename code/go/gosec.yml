@@ -15,8 +15,9 @@ gosec:
     - gosec --help
 
   test:
+    assertStdoutContains: '"version": "2.1.0"'
     assertStdoutNotContains:
       - "HIGH"
       - "MEDIUM"
     run:
-      - gosec -fmt text ./...
+      - gosec -fmt sarif ./...

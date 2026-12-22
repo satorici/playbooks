@@ -16,6 +16,6 @@ rubocop:
     - rubocop --help
 
   test:
-    assertStdoutContains: "no offenses detected"
+    assertStdoutContains: '"results":[]'
     run:
-      - rubocop .
+      - rubocop . --format sarif

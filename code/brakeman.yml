@@ -16,8 +16,9 @@ brakeman:
     - brakeman --help
 
   test:
+    assertStdoutContains: '"version": "2.1.0"'
     assertStdoutNotContains:
-      - High
-      - Medium
+      - '"level": "error"'
+      - '"level": "warning"'
     run:
-      - brakeman --no-pager --force-scan --color .
+      - brakeman --no-pager --force-scan -f sarif .

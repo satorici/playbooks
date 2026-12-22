@@ -13,4 +13,4 @@ install:
 sisakulint:
   assertReturnCode: 0
   run:
-    - sisakulint
+    - sisakulint --format sarif

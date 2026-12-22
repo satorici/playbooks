@@ -15,7 +15,7 @@ swiftlint:
   test:
     assertReturnCode: 0
     analyze:
-      - swiftlint analyze
+      - swiftlint analyze --reporter sarif
 
     lint:
-      - swiftlint lint
+      - swiftlint lint --reporter sarif
