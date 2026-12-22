@@ -38,5 +38,5 @@ test:
         --odoo-app-url "$1" --odoo-archive "$archive" --runtime docker \
         --parallel-ai 2 --parallel-no-ai 0 --ai-exploit --ai-fix --peer-review \
         --fix --verify-all-families --include-candidates \
-        --run-minutes 240 --run-drain-minutes 30 --no-tui --json
+        --run-minutes 240 --run-drain-minutes 30 --no-tui
       ' bash ${{APP_URL}}
