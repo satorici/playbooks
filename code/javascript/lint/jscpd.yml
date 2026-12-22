@@ -15,4 +15,4 @@ jscpd:
   test:
     assertReturnCode: 0
     run:
-      - jscpd .
+      - jscpd . --reporters sarif --silent --output /tmp/jscpd >/dev/null && cat /tmp/jscpd/jscpd-report.sarif
