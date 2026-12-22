@@ -28,6 +28,20 @@ ZIP and writes a stable `ready-urls.txt` with at most 100 URLs. It attempts
 only direct download links that the store exposes. Browser-gated downloads
 remain in `pending.jsonl` until their authorized ZIPs are staged.
 
+After downloading a free module in a browser, `odoo_package.py` stages either
+the original ZIP or the addon folder expanded by Safari. It validates the
+archive with PySpector before placing it under `<archive-dir>/<series>/`. Use
+`--url URL --source PATH` for a ZIP at a different path. An expanded folder
+must retain the module's technical name.
+
+```sh
+python3 software/odoo_package.py \
+  --catalog /private/catalog/free-19-20.txt \
+  --download-dir "$HOME/Downloads" \
+  --archive-dir "$HOME/pyspector-online-runs/odoo-marketplace-archives" \
+  --pyspector-src /path/to/PySpector/src
+```
+
 ```sh
 python3 software/odoo_catalog.py \
   --catalog /private/catalog/free-19-20.txt \

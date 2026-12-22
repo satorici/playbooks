@@ -131,6 +131,23 @@ class CatalogBatchTest(unittest.TestCase):
             self.assertEqual(result["counts"]["invalid_archive"], 1)
             self.assertEqual(Path(result["ready_file"]).read_text(), "")
 
+    def test_custom_ready_list_keeps_its_own_manifest_and_pending_ledger(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            apps = FakeApps(1)
+            default = catalog.prepare(options(root), apps)
+            original_manifest = Path(default["manifest"]).read_bytes()
+            original_pending = Path(default["pending"]).read_bytes()
+
+            custom_path = root / "archives" / "pilot-ready-urls.txt"
+            custom = catalog.prepare(options(root, ready_file=custom_path), apps)
+
+            self.assertNotEqual(custom["manifest"], default["manifest"])
+            self.assertNotEqual(custom["pending"], default["pending"])
+            self.assertEqual(Path(default["manifest"]).read_bytes(), original_manifest)
+            self.assertEqual(Path(default["pending"]).read_bytes(), original_pending)
+            self.assertEqual(Path(custom["ready_file"]).read_text(), "")
+
 
 if __name__ == "__main__":
     unittest.main()

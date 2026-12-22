@@ -90,6 +90,14 @@ def _digest(path: Path) -> str:
     return value.hexdigest()
 
 
+def _sidecars(ready_file: Path) -> tuple[Path, Path]:
+    """Keep custom batch manifests separate from the default catalog queue."""
+    if ready_file.name == "ready-urls.txt":
+        return ready_file.with_name("ready-manifest.json"), ready_file.with_name("pending.jsonl")
+    return (ready_file.with_name(ready_file.name + ".manifest.json"),
+            ready_file.with_name(ready_file.name + ".pending.jsonl"))
+
+
 def _atomic_bytes(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(prefix="." + path.name + "-", dir=path.parent)
@@ -204,6 +212,7 @@ def prepare(args: argparse.Namespace, apps: Any) -> dict[str, Any]:
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     root.chmod(0o700)
     ready_file = args.ready_file.expanduser().absolute() if args.ready_file else root / "ready-urls.txt"
+    manifest_path, pending_path = _sidecars(ready_file)
     ledger = args.ledger.expanduser().absolute() if args.ledger else root / "catalog.sqlite"
     listings, errors = apps.import_urls(catalog)
     if errors:
@@ -300,15 +309,15 @@ def prepare(args: argparse.Namespace, apps: Any) -> dict[str, Any]:
 
     ready_lines = "".join(url + "\n" for url in sorted(ready))
     _atomic_bytes(ready_file, ready_lines.encode("utf-8"))
-    _atomic_bytes(ready_file.with_name("pending.jsonl"),
+    _atomic_bytes(pending_path,
                   "".join(json.dumps(row, sort_keys=True) + "\n" for row in pending).encode("utf-8"))
     manifest = {"schema_version": 1, "catalog_sha256": _digest(catalog),
                 "ready_file": str(ready_file), "ready_sha256": hashlib.sha256(ready_lines.encode()).hexdigest(),
                 "archive_dir": str(root), "archives": ready, "counts": counts}
-    _atomic_bytes(ready_file.with_name("ready-manifest.json"),
+    _atomic_bytes(manifest_path,
                   (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode("utf-8"))
-    return {"ready_file": str(ready_file), "manifest": str(ready_file.with_name("ready-manifest.json")),
-            "pending": str(ready_file.with_name("pending.jsonl")), "counts": counts}
+    return {"ready_file": str(ready_file), "manifest": str(manifest_path),
+            "pending": str(pending_path), "counts": counts}
 
 
 def acknowledge(args: argparse.Namespace, apps: Any) -> dict[str, Any]:
@@ -316,7 +325,7 @@ def acknowledge(args: argparse.Namespace, apps: Any) -> dict[str, Any]:
     catalog = args.catalog.expanduser().resolve()
     root = args.archive_dir.expanduser().resolve()
     ready_file = args.ready_file.expanduser().absolute() if args.ready_file else root / "ready-urls.txt"
-    manifest_path = ready_file.with_name("ready-manifest.json")
+    manifest_path, _ = _sidecars(ready_file)
     state_dir = args.state_dir.expanduser().resolve()
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     state = json.loads((state_dir / "state.json").read_text(encoding="utf-8"))
