@@ -10,15 +10,16 @@ settings:
 
 bandit:
   install:
-    - pip install bandit -U -q --disable-pip-version-check
+    - pip install "bandit[sarif]" -U -q --disable-pip-version-check
 
   help:
     - bandit --help
 
   test:
+    assertStdoutContains: '"version": "2.1.0"'
     assertStdoutNotContains:
-      - "Severity: High"
-      - "Severity: Medium"
-      - "Severity: Low"
+      - '"issue_severity": "HIGH"'
+      - '"issue_severity": "MEDIUM"'
+      - '"issue_severity": "LOW"'
     run:
-      - bandit -r ./
+      - bandit -q -r ./ -f sarif

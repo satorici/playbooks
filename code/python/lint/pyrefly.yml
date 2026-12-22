@@ -14,6 +14,6 @@ pyrefly:
 
   test:
     assertReturnCode: 0
-    assertStdout: false
+    assertStdoutContains: '"results": []'
     run:
-      - pyrefly check .
+      - pyrefly check . --output-format sarif

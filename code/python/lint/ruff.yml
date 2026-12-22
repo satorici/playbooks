@@ -12,6 +12,6 @@ install:
   - command -v ruff >/dev/null || pip3 install ruff -U -q --disable-pip-version-check --root-user-action=ignore
 
 ruff:
-  assertStdoutContains: "All checks passed!"
+  assertStdoutContains: '"results": []'
   run:
-    - ruff check ./
+    - ruff check ./ --output-format sarif
