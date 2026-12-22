@@ -19,6 +19,23 @@ install:
     - command -v git >/dev/null 2>&1 && command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1 || { export DEBIAN_FRONTEND=noninteractive DEBCONF_NOWARNINGS=yes; apt-get update -qq && apt-get install -y -qq ca-certificates curl git python3 build-essential pkg-config; }
     - |
       set -eu
+      # The Go toolchain for CodeQL's Go autobuild (the rust image has none): the pinned release,
+      # its checksum verified before it is unpacked.
+      GO_VERSION=1.26.12
+      case "$(uname -m)" in
+        x86_64) GO_ARCH=amd64; GO_SHA256=625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f ;;
+        aarch64) GO_ARCH=arm64; GO_SHA256=f9d17b1a3568a74cf5ff519f43de64dd6b90460fb0fc875324b3df8aba991428 ;;
+        *) echo "no pinned Go toolchain for $(uname -m)" >&2; exit 1 ;;
+      esac
+      GO_TARBALL="$(mktemp -d)/go.tar.gz"
+      curl -fsSL -o "$GO_TARBALL" "https://go.dev/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
+      echo "$GO_SHA256  $GO_TARBALL" | sha256sum -c -
+      mkdir -p "$HOME/.local"
+      rm -rf "$HOME/.local/go"
+      tar -C "$HOME/.local" -xzf "$GO_TARBALL"
+      "$HOME/.local/go/bin/go" version
+    - |
+      set -eu
       # The CodeQL spector adapter (codeql-spector), built from the satori branch of the fork at a
       # pinned commit: the build needs rust/spector and one file of rust/extractor.
       CODEQL_SPECTOR_REF=896ecca6fb4ecb212c8ec7183a31723c63f41253
@@ -39,7 +56,8 @@ test:
   assertReturnCode: 0
   run:
     - |
-      export PATH="$HOME/.codeql-spector/bin:$HOME/.cargo/bin:$PATH"
+      export PATH="$HOME/.codeql-spector/bin:$HOME/.local/go/bin:$HOME/.cargo/bin:$PATH"
+      go version
       codeql-spector --version
       # Docker when it answers: the database is built and the program runs in sandbox
       # containers. Without it, the throwaway Satori container is the sandbox (the adapter runs
