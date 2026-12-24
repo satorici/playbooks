@@ -51,7 +51,7 @@ install:
   - ls -la
 
 pytest:
-  assertReturnCode: 1
+  assertReturnCode: 0
   run:
     - |
       CMD=""
